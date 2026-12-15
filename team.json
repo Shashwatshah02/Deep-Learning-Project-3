@@ -1,1 +1,5 @@
-{"authors":"Shashwat Nimesh Shah, Viral Dalal and Aditya Patil","repository":"https://github.com/Shashwatshah02/Deep-Learning-Project-3","contributions":"Team contributions are pending. This draft requires individual review and contribution statements before submission."}
+{
+  "authors": "Shashwat Nimesh Shah, Viral Dalal and Aditya Patil",
+  "repository": "https://github.com/Shashwatshah02/Deep-Learning-Project-3",
+  "contributions": "Team responsibilities (equal allocation). Shashwat Nimesh Shah covers the research question, exposure schedules and matched final-epoch controls. Viral Dalal covers the CNN, residual network and MLP experiments, including the agreement and patch-size sweeps. Aditya Patil covers prediction audits, cross-dataset comparisons and failure-case visualizations."
+}
