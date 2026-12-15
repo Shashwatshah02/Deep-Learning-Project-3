@@ -1,31 +1,62 @@
 # When does a color patch become a shortcut?
 
-NYU Deep Learning, Fall 2026 · Project 3
+**NYU Tandon · CS-GY 6953 Deep Learning · Fall 2026 · Project 3**
 
-Does the order of exposure to a predictive color matter when the total number of patches is fixed? On MNIST the CNN scored 79.20% under conflicting colors when patches were introduced gradually, versus 56.66% when removed gradually. The effect did not generalize consistently to Fashion-MNIST or the MLP. Read ShortcutLearning.pdf for methods, figures, limitations and references.
+[Read the seven-page report](ShortcutLearning.pdf) · [Inspect the executed notebook](Review.ipynb) · [Compare the CPU runs](rerun/comparison.csv) · [Review paired trials](extra/paired.csv)
 
-## Verify the archived results offline
+Does a classifier rely more on a color cue if it sees the cue early in training? We held total exposure fixed at 28,000 patches over 56,000 image presentations. On MNIST, the original CNN averaged 79.20% accuracy under conflicting colors with gradual introduction and 56.66% with gradual removal. Fashion-MNIST and the MLP did not show the same advantage.
 
-With NumPy and pandas installed, run `python audit.py` from the repository root. It checks the 96 prediction archives against the JSON records and both CSV tables without training or downloading data. The seven measures are percentages of all test images. To rebuild [the paper](ShortcutLearning.pdf) from the saved figures and tables, install ReportLab and Pillow as well and run `python report.py`.
+**Additional MNIST trials.** All ten fresh seeds favored later exposure. The mean paired gain was 32.33 percentage points (95% interval 25.81 to 38.85). With identical final-epoch masks, the gain was 31.31 points (25.15 to 37.47). These estimates describe training variation on one fixed split.
 
-## Reproduce the experiments
+![Conflict accuracy by hue distance for the original and additional MNIST seeds](extra/hue.png)
 
-Run from this directory in Linux with Python 3.12. The original run used PyTorch 2.15.0+cpu on an AMD EPYC CPU, one PyTorch thread per process. A GPU is optional. For a CPU install:
+The validation rule changes color by one step. Larger distances reveal an accuracy gap that this validation rule largely misses. The analysis groups the existing wrong-color tests by hue distance. Each digit receives one wrong color.
+
+## Inspect the evidence
+
+| Folder | Contents |
+|---|---|
+| [results](results) | Original AMD EPYC study, 32 conditions × 3 seeds |
+| [rerun](rerun) | Same 96 fits repeated on Apple silicon, including a comparison of all 32 means |
+| [extra](extra) | Four MNIST CNN schedules × 10 new seeds, paired results and hue analysis |
+
+Each fit includes an epoch log and a compressed archive of 10,000 test predictions per condition. The rerun reuses seeds 11, 22 and 33. Keep those fits separate when estimating uncertainty. The ten new seeds are 44 through 143 in steps of 11. Each paired difference subtracts the earlier-exposure accuracy from the later-exposure accuracy. The 95% intervals use the sample standard error across ten seeds and a Student t critical value of 2.262.
+
+## Set up
+
+Run from the repository root with Python 3.12. Both CPU runs used PyTorch 2.15.0 with one PyTorch thread per training process. On Linux, the optional CPU wheel avoids GPU dependencies.
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# Linux CPU only
+# python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
-python analyze.py
-python report.py
-bash reproduce.sh
-python verify.py replication
 ```
 
-The first two scripts audit the supplied predictions, render plots and build the manuscript. The shell script retrains all 96 configurations in replication/ and reruns analysis there. Training skips existing JSON records, so choose a fresh OUT directory for a new experiment. The script uses about six cumulative minutes of measured training/evaluation time on the reference host, plus imports and data loading. Data downloads require internet. Checksums in checksums.txt cover the compressed IDX files. For a quick look, read results/runs.csv without installing anything.
+### Check saved results without downloading datasets
 
-For Colab, unzip the project in /content and open Review.ipynb. The notebook reads the saved outputs first. Its optional training cell uses the available runtime. DEVICE=cuda bash reproduce.sh also works with a compatible GPU build of PyTorch. GPU execution was not tested. Hardware or library changes can alter predictions. verify.py is a strict equality test intended for matching CPU environments. Compare grouped metrics for other configurations.
+```bash
+python -m unittest -v
+python audit.py
+python audit.py rerun
+python compare.py rerun
+python paired.py extra
+python hue.py extra
+python report.py
+```
+
+The two audits recompute seven prediction metrics, verify the exact exposure schedules and compare grouped means and standard deviations. The paired analysis verifies all four accuracy measures in each additional fit. The final commands regenerate the comparison tables, hue plot and manuscript. The paper contains interpretation specific to these archived runs. Review its prose before reporting other runs. To execute the notebook locally, install Jupyter and open Review.ipynb in this environment.
+
+### Retrain everything
+
+```bash
+bash reproduce.sh
+```
+
+This checks package versions, runs the tests, downloads and verifies the datasets, trains 96 original configurations and 40 new fits, then generates the comparisons in `replication/` and `replication/extra/`. Existing JSON records are skipped for resuming. Use `OUT=another_run bash reproduce.sh` for a fresh run. Do not combine partial runs from different environments. Training time depends on hardware. Use the JSON seconds field for measured training and evaluation time per fit.
+
+Compare `replication/comparison.csv` and `replication/extra/paired.csv` with the archived results. For an optional strict test against the original CPU predictions, run `python verify.py replication`. This checks every array including floating-point confidence. It is expected to fail across the two CPU platforms used here. GPU execution was not tested.
 
 ## Experiment map
 

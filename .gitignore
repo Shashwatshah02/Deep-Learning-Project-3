@@ -3,3 +3,8 @@ replication/
 __pycache__/
 .venv/
 .ipynb_checkpoints/
+
+.fresh/
+.study/
+.DS_Store
+.ruff_cache/
